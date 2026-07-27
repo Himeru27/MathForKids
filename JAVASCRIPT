@@ -1,0 +1,276 @@
+let currentOp = '+';
+let userAge = 10;
+let correctAnswer = 0;
+let round = 0; // tracks which of the 10 rounds we're on
+let score = 0; // tracks how many correct answers in this set of 10
+const TOTAL_ROUNDS = 10;
+
+// Which part of the problem is blank: 1 = first number, 2 = second number, 3 = the result
+// Stays 1 for younger users (they always solve for the result, like before)
+let blankSpot = 3;
+
+// Plays a sound effect from an mp3 file
+function playSound(filename) {
+  const audio = new Audio(filename);
+  audio.play();
+}
+
+// A simple, neutral click sound for any button press
+function playClickSound() {
+  playSound('/audio/click.mp3');
+}
+
+// A cheerful higher tone for correct answers
+function playCorrectSound() {
+  playSound('/audio/correct.mp3');
+}
+
+// A lower "buzzer" tone for wrong answers
+function playWrongSound() {
+  playSound('/audio/wrong.mp3');
+}
+
+// A light tone that plays whenever the mouse hovers a button or link
+function playHoverSound() {
+  playSound('/audio/hover.mp3');
+}
+
+// A celebratory tone that plays once all 10 rounds are finished
+function playFinishSound() {
+  playSound('/audio/complete.mp3');
+}
+
+function selectOperation(op) {
+  currentOp = op;
+  document.getElementById('screen-choice').classList.add('hidden');
+  document.getElementById('screen-age').classList.remove('hidden');
+}
+
+function goToChoice() {
+  document.getElementById('screen-problem').classList.add('hidden');
+  document.getElementById('screen-age').classList.add('hidden');
+  document.getElementById('screen-choice').classList.remove('hidden');
+  document.getElementById('result').textContent = '';
+}
+
+function confirmAge() {
+  const ageVal = parseInt(document.getElementById('ageInput').value);
+  if (!ageVal || ageVal <= 0) {
+    alert('Please enter a valid age.');
+    return;
+  }
+  userAge = ageVal;
+  document.getElementById('screen-age').classList.add('hidden');
+  document.getElementById('screen-problem').classList.remove('hidden');
+  round = 0;
+  score = 0;
+  buildProgressBar();
+  generateProblem();
+}
+
+// Creates 10 empty segments for the progress bar
+function buildProgressBar() {
+  const bar = document.getElementById('progressBar');
+  bar.innerHTML = '';
+  for (let i = 0; i < TOTAL_ROUNDS; i++) {
+    const seg = document.createElement('div');
+    seg.className = 'segment';
+    bar.appendChild(seg);
+  }
+}
+
+// Colors the current round's segment green (correct) or red (wrong)
+function markSegment(isCorrect) {
+  const bar = document.getElementById('progressBar');
+  const seg = bar.children[round];
+  if (seg) {
+    seg.classList.add(isCorrect ? 'correct' : 'wrong');
+  }
+}
+
+// Max operand value scales gently with age, but stays within 0-10
+function getMaxForAge() {
+  if (userAge <= 6) return 5;
+  if (userAge <= 9) return 7;
+  return 10;
+}
+
+function randInt(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+function generateProblem() {
+  let op = currentOp;
+  if (op === 'random') {
+    const ops = ['+', '-', '*', '/'];
+    op = ops[randInt(0, 3)];
+  }
+
+  const max = getMaxForAge();
+  let a, b, symbol, answer;
+
+  if (op === '+') {
+    a = randInt(0, max);
+    b = randInt(0, max);
+    symbol = '+';
+    answer = a + b;
+  } else if (op === '-') {
+    a = randInt(0, max);
+    b = randInt(0, a); // ensures a - b >= 0, never negative
+    symbol = '−';
+    answer = a - b;
+  } else if (op === '*') {
+    a = randInt(0, max);
+    b = randInt(0, max);
+    symbol = '×';
+    answer = a * b;
+  } else if (op === '/') {
+    b = randInt(1, max); // avoid divide by zero
+    answer = randInt(0, max); // whole number result, 0 or positive
+    a = b * answer; // ensures clean division, no remainder
+    symbol = '÷';
+  }
+
+  document.getElementById('opSymbol').textContent = symbol;
+  document.getElementById('result').textContent = '';
+  document.getElementById('result').className = '';
+
+  // Kids age 12 and above get the harder mode: the blank can be num1, num2, or the result
+  // Kids 11 and below always solve for the result, same as before
+  if (userAge >= 12) {
+    blankSpot = randInt(1, 3);
+  } else {
+    blankSpot = 3;
+  }
+
+  const num1Box = document.getElementById('num1');
+  const num2Box = document.getElementById('num2');
+  const answerBox = document.getElementById('answerInput');
+
+  // Fill in the two known numbers (disabled, just for display) and clear + enable the blank one for typing
+  if (blankSpot === 1) {
+    num1Box.value = '';
+    num1Box.disabled = false;
+    num2Box.value = b;
+    num2Box.disabled = true;
+    answerBox.value = answer;
+    answerBox.disabled = true;
+    correctAnswer = a;
+  } else if (blankSpot === 2) {
+    num1Box.value = a;
+    num1Box.disabled = true;
+    num2Box.value = '';
+    num2Box.disabled = false;
+    answerBox.value = answer;
+    answerBox.disabled = true;
+    correctAnswer = b;
+  } else {
+    num1Box.value = a;
+    num1Box.disabled = true;
+    num2Box.value = b;
+    num2Box.disabled = true;
+    answerBox.value = '';
+    answerBox.disabled = false;
+    correctAnswer = answer;
+  }
+}
+
+// Shows the popup with a message, styled correct (green) or wrong (red)
+function showPopup(message, isCorrect) {
+  const overlay = document.getElementById('popupOverlay');
+  const box = document.getElementById('popupBox');
+  const text = document.getElementById('popupText');
+
+  text.textContent = message;
+  box.className = 'popup-box ' + (isCorrect ? 'correct' : 'wrong');
+  overlay.classList.remove('hidden');
+}
+
+function hidePopup() {
+  document.getElementById('popupOverlay').classList.add('hidden');
+}
+
+function checkAnswer() {
+  // Read from whichever box is currently the blank one: num1, num2, or the answer box
+  let blankBox;
+  if (blankSpot === 1) {
+    blankBox = document.getElementById('num1');
+  } else if (blankSpot === 2) {
+    blankBox = document.getElementById('num2');
+  } else {
+    blankBox = document.getElementById('answerInput');
+  }
+  const userAnswer = parseInt(blankBox.value);
+  const resultEl = document.getElementById('result');
+
+  if (isNaN(userAnswer)) {
+    resultEl.textContent = 'Please enter a number.';
+    resultEl.className = 'wrong';
+    return;
+  }
+
+  const isCorrect = userAnswer === correctAnswer;
+  markSegment(isCorrect);
+  round++;
+  if (isCorrect) {
+    score++;
+    playCorrectSound();
+  } else {
+    playWrongSound();
+  }
+
+  if (isCorrect) {
+    resultEl.textContent = 'Correct! 🎉';
+    resultEl.className = 'correct';
+  } else {
+    resultEl.textContent = 'Try again!';
+    resultEl.className = 'wrong';
+  }
+
+  const popupMessage = isCorrect ? 'Correct! 🎉' : 'Wrong! The answer was ' + correctAnswer;
+  showPopup(popupMessage, isCorrect);
+
+  // If this was the last round, show the final score popup instead of a new problem
+  if (round >= TOTAL_ROUNDS) {
+    setTimeout(() => {
+      hidePopup();
+      showScorePopup();
+    }, 1200);
+  } else {
+    // Otherwise, auto-generate the next problem after a short pause (prevents spam-clicking)
+    setTimeout(() => {
+      hidePopup();
+      generateProblem();
+    }, 1200);
+  }
+}
+
+// Picks a message based on how many the user got right out of 10
+function getScoreMessage() {
+  if (score === TOTAL_ROUNDS) return "Perfect score! You're a math star! 🌟";
+  if (score >= 8) return "Great job! You really know your stuff! 👏";
+  if (score >= 5) return "Good effort! Keep practicing! 💪";
+  return "Nice try! Practice makes perfect! 📚";
+}
+
+// Shows the final score popup with score, message, and share option
+function showScorePopup() {
+  document.getElementById('scoreText').textContent = 'You scored ' + score + ' / ' + TOTAL_ROUNDS;
+  document.getElementById('scoreMessage').textContent = getScoreMessage();
+  document.getElementById('scoreOverlay').classList.remove('hidden');
+  playFinishSound();
+}
+
+function hideScorePopup() {
+  document.getElementById('scoreOverlay').classList.add('hidden');
+}
+
+
+// Starts a fresh set of 10 rounds
+function playAgain() {
+  hideScorePopup();
+  round = 0;
+  score = 0;
+  buildProgressBar();
+  generateProblem();
+}
