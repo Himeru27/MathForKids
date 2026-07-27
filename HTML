@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Math for Kids</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="card">
+
+  <!-- Screen 1: Operation choice -->
+  <div id="screen-choice">
+    <div class="choices sign-frame">
+      <div class="sign-title">- ᴄʜᴏᴏꜱᴇ ᴀɴ ᴏᴘᴇʀᴀᴛᴏʀ -</div>
+      <button class="Choice" onmouseenter="playHoverSound()" onclick="playClickSound(); selectOperation('+')">Addition</button>
+      <button class="Choice" onmouseenter="playHoverSound()" onclick="playClickSound(); selectOperation('-')">Subtraction</button>
+      <button class="Choice" onmouseenter="playHoverSound()" onclick="playClickSound(); selectOperation('*')">Multiplication</button>
+      <button class="Choice" onmouseenter="playHoverSound()" onclick="playClickSound(); selectOperation('/')">Division</button>
+      <button class="Choice" onmouseenter="playHoverSound()" onclick="playClickSound(); selectOperation('random')">Random</button>
+    </div>
+  </div>
+
+  <!-- Screen 2: Age entry -->
+  <div id="screen-age" class="age-screen hidden">
+    <h2>Enter Your Age</h2>
+    <input type="number" id="ageInput" min="1" max="120" placeholder="Your age">
+    <button onmouseenter="playHoverSound()" onclick="playClickSound(); confirmAge()">Continue</button>
+    <span class="back-link" onmouseenter="playHoverSound()" onclick="playClickSound(); goToChoice()">Back</span>
+  </div>
+
+  <!-- Screen 3: Problem -->
+  <div id="screen-problem" class="hidden">
+    <h2>Solving Time!</h2>
+
+    <!-- Progress bar: 10 segments, one per round -->
+    <div class="progress-bar" id="progressBar"></div>
+
+    <div class="problem-row">
+      <input type="number" class="box" id="num1" disabled>
+      <div class="op-symbol" id="opSymbol">+</div>
+      <input type="number" class="box" id="num2" disabled>
+      <div class="op-symbol">=</div>
+      <input type="number" class="box" id="answerInput" disabled>
+    </div>
+    <div class="actions">
+      <button class="generate-btn" onmouseenter="playHoverSound()" onclick="playClickSound(); generateProblem()">Generate</button>
+      <input type="checkbox" class="check-btn" onmouseenter="playHoverSound()" onclick="playClickSound(); checkAnswer(); this.checked = false;" title="Check answer">
+    </div>
+    <div id="result"></div>
+    <span class="back-link" onmouseenter="playHoverSound()" onclick="playClickSound(); goToChoice()">Change Operator</span>
+  </div>
+
+</div>
+
+<!-- Popup shown after each answer check -->
+<div id="popupOverlay" class="popup-overlay hidden">
+  <div class="popup-box" id="popupBox">
+    <p id="popupText"></p>
+  </div>
+</div>
+
+<!-- Popup shown after finishing all 10 rounds, with final score -->
+<div id="scoreOverlay" class="popup-overlay hidden">
+  <div class="popup-box" id="scoreBox">
+    <p id="scoreText"></p>
+    <p id="scoreMessage"></p>
+    <div class="score-actions">
+      <button id="playAgainBtn" onmouseenter="playHoverSound()" onclick="playClickSound(); playAgain()">Play Again</button>
+    </div>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
